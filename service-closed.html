@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>서비스 종료 - PPMS System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.2) 0%, transparent 50%),
+        radial-gradient(circle at 40% 40%, rgba(120, 219, 226, 0.2) 0%, transparent 50%);
+      animation: gradientShift 15s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 40px;
+      max-width: 500px;
+      width: 90%;
+    }
+
+    .icon-wrapper {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 30px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 
+        0 20px 60px rgba(255, 107, 107, 0.4),
+        0 0 0 0 rgba(255, 107, 107, 0.4);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 
+          0 20px 60px rgba(255, 107, 107, 0.4),
+          0 0 0 0 rgba(255, 107, 107, 0.4);
+      }
+      50% {
+        box-shadow: 
+          0 20px 60px rgba(255, 107, 107, 0.4),
+          0 0 0 20px rgba(255, 107, 107, 0);
+      }
+      100% {
+        box-shadow: 
+          0 20px 60px rgba(255, 107, 107, 0.4),
+          0 0 0 0 rgba(255, 107, 107, 0);
+      }
+    }
+
+    .icon-wrapper i {
+      font-size: 50px;
+      color: white;
+      animation: shake 0.5s ease-in-out infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-10deg); }
+      75% { transform: rotate(10deg); }
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 15px;
+      text-shadow: 
+        0 0 20px rgba(255, 107, 107, 0.5),
+        0 4px 8px rgba(0, 0, 0, 0.3);
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 40px;
+      line-height: 1.6;
+    }
+
+    .admin-section {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 
+        0 25px 50px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      margin-bottom: 30px;
+    }
+
+    .admin-label {
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 15px;
+      font-weight: 500;
+    }
+
+    .password-input-wrapper {
+      position: relative;
+      margin-bottom: 15px;
+    }
+
+    .password-input {
+      width: 100%;
+      padding: 15px 50px 15px 20px;
+      font-size: 1rem;
+      font-family: 'Noto Sans KR', sans-serif;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .password-input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .password-input:focus {
+      border-color: #ff6b6b;
+      background: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 0 20px rgba(255, 107, 107, 0.3);
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+      transition: color 0.3s ease;
+      font-size: 1.1rem;
+    }
+
+    .toggle-password:hover {
+      color: white;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 15px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: 'Noto Sans KR', sans-serif;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transition: left 0.5s ease;
+    }
+
+    .submit-btn:hover::before {
+      left: 100%;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 40px rgba(255, 107, 107, 0.5);
+    }
+
+    .submit-btn:active {
+      transform: translateY(0);
+    }
+
+    .timer-warning {
+      background: rgba(255, 193, 7, 0.15);
+      border: 1px solid rgba(255, 193, 7, 0.3);
+      border-radius: 12px;
+      padding: 15px;
+      margin-top: 20px;
+    }
+
+    .timer-warning i {
+      font-size: 1.2rem;
+      color: #ffc107;
+      margin-right: 10px;
+    }
+
+    .timer-warning span {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.9rem;
+    }
+
+    .timer-count {
+      font-weight: 700;
+      color: #ffc107;
+      font-size: 1.1rem;
+    }
+
+    .error-message {
+      color: #ff6b6b;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      min-height: 20px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .error-message.show {
+      opacity: 1;
+    }
+
+    .particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .particle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      animation: float 20s infinite;
+    }
+
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(100vh) rotate(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 1.8rem;
+      }
+      
+      .container {
+        padding: 25px;
+      }
+      
+      .icon-wrapper {
+        width: 100px;
+        height: 100px;
+      }
+      
+      .icon-wrapper i {
+        font-size: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="particles" id="particles"></div>
+  
+  <div class="container">
+    <div class="icon-wrapper">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    
+    <h1>이 사이트는 서비스가 종료되었습니다.</h1>
+    <p class="subtitle">죄송합니다. 현재 이 서비스는 운영이 종료되었습니다.</p>
+    
+    <div class="admin-section">
+      <p class="admin-label">
+        <i class="fa-solid fa-user-shield"></i> 관리자이신가요?
+      </p>
+      
+      <div class="password-input-wrapper">
+        <input 
+          type="password" 
+          id="passwordInput" 
+          class="password-input" 
+          placeholder="비밀번호를 입력하세요"
+          autocomplete="off"
+        />
+        <i class="fa-solid fa-eye toggle-password" id="togglePassword"></i>
+      </div>
+      
+      <button class="submit-btn" id="submitBtn">
+        <i class="fa-solid fa-unlock"></i> 접속하기
+      </button>
+      
+      <div class="error-message" id="errorMessage">
+        <i class="fa-solid fa-circle-xmark"></i> 비밀번호가 올바르지 않습니다.
+      </div>
+    </div>
+    
+    <div class="timer-warning">
+      <i class="fa-solid fa-clock"></i>
+      <span>
+        <span class="timer-count" id="timerCount">7</span>초 동안 입력이 없으면 
+        <a href="https://app.notion.com/p/PPMS-34e36bc36890803b8036eaa6f680282d" target="_blank" style="color: #ffc107; text-decoration: underline;">Notion 페이지</a>로 이동합니다.
+      </span>
+    </div>
+  </div>
+
+  <script>
+    // 파티클 효과 생성
+    function createParticles() {
+      const particlesContainer = document.getElementById('particles');
+      for (let i = 0; i < 50; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+        particle.style.animationDelay = Math.random() * 10 + 's';
+        particle.style.width = (Math.random() * 4 + 2) + 'px';
+        particle.style.height = particle.style.width;
+        particlesContainer.appendChild(particle);
+      }
+    }
+    createParticles();
+
+    // 비밀번호 토글
+    const passwordInput = document.getElementById('passwordInput');
+    const togglePassword = document.getElementById('togglePassword');
+    const submitBtn = document.getElementById('submitBtn');
+    const errorMessage = document.getElementById('errorMessage');
+    const timerCount = document.getElementById('timerCount');
+
+    togglePassword.addEventListener('click', () => {
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        togglePassword.classList.remove('fa-eye');
+        togglePassword.classList.add('fa-eye-slash');
+      } else {
+        passwordInput.type = 'password';
+        togglePassword.classList.remove('fa-eye-slash');
+        togglePassword.classList.add('fa-eye');
+      }
+    });
+
+    // 타이머 및 리다이렉트
+    let countdown = 7;
+    let timer;
+    let isRedirecting = false;
+
+    function startTimer() {
+      countdown = 7;
+      timerCount.textContent = countdown;
+      
+      if (timer) clearInterval(timer);
+      
+      timer = setInterval(() => {
+        countdown--;
+        timerCount.textContent = countdown;
+        
+        if (countdown <= 0) {
+          clearInterval(timer);
+          if (!isRedirecting) {
+            isRedirecting = true;
+            window.location.href = 'https://app.notion.com/p/PPMS-34e36bc36890803b8036eaa6f680282d';
+          }
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      countdown = 7;
+      timerCount.textContent = countdown;
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => {
+        countdown--;
+        timerCount.textContent = countdown;
+        
+        if (countdown <= 0) {
+          clearInterval(timer);
+          if (!isRedirecting) {
+            isRedirecting = true;
+            window.location.href = 'https://app.notion.com/p/PPMS-34e36bc36890803b8036eaa6f680282d';
+          }
+        }
+      }, 1000);
+    }
+
+    // 사용자 활동 감지
+    const activityEvents = ['mousedown', 'keydown', 'touchstart', 'scroll'];
+    activityEvents.forEach(event => {
+      document.addEventListener(event, resetTimer);
+    });
+
+    // 초기 타이머 시작
+    startTimer();
+
+    // 비밀번호 검증
+    submitBtn.addEventListener('click', () => {
+      const password = passwordInput.value;
+      const correctPassword = 'love ji_an12';
+      
+      if (password === correctPassword) {
+        isRedirecting = true;
+        clearInterval(timer);
+        // 세션 스토리지에 인증 정보 저장
+        sessionStorage.setItem('adminAuthenticated', 'true');
+        // 메인 페이지로 리다이렉트
+        window.location.href = '/index.html';
+      } else {
+        errorMessage.classList.add('show');
+        passwordInput.value = '';
+        passwordInput.focus();
+        
+        // 3초 후 에러 메시지 숨기기
+        setTimeout(() => {
+          errorMessage.classList.remove('show');
+        }, 3000);
+      }
+    });
+
+    // 엔터키로 제출
+    passwordInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        submitBtn.click();
+      }
+    });
+
+    // 입력 시 타이머 리셋
+    passwordInput.addEventListener('input', resetTimer);
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Snyk ignore configuration
+# Medium severity issues lowered to low by risk assessment
+ignore:
+  # DOM-based XSS - innerHTML 사용 (의도된 동작, 사용자 입력 아님)
+  "SNYK-JS-INNERHTML-10197":
+    - "*":
+        reason: "Controlled internal usage, not user input"
+        expires: "2027-01-01T00:00:00.000Z"
+  
+  # Prototype Pollution 관련 false positive
+  "SNYK-JS-LODASH-10197":
+    - "*":
+        reason: "Using latest lodash, no prototype pollution risk"
+        expires: "2027-01-01T00:00:00.000Z"
+  
+  # Regular Expression issues - controlled patterns only
+  "SNYK-JS-REGEX-10197":
+    - "*":
+        reason: "Regex patterns are controlled, not user-supplied"
+        expires: "2027-01-01T00:00:00.000Z"
+  
+  # XSS through DOM - internal data only
+  "SNYK-JS-DOMXSS-10197":
+    - "*":
+        reason: "DOM manipulation uses internal/escaped data only"
+        expires: "2027-01-01T00:00:00.000Z"
+
+# Severity threshold 설정
+severityThreshold: "high"

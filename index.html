@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <!--2026 © 소픽(가명) 모든 저작권 권리 소유-->
+  <!--유저가 올린 개시물은 CCL사용-->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PPMS System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" />
+  <script src="https://www.google.com/recaptcha/api.js?render=6LcgwHMsAAAAAB12B2-hOSNTNUKhw_N5h5zIDWi9"></script>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="light-mode">
+  <script>
+    // 인증 체크 - 인증되지 않은 경우 서비스 종료 페이지로 리다이렉트
+    if (!sessionStorage.getItem('adminAuthenticated')) {
+      window.location.href = '/service-closed.html';
+    }
+  </script>
+  <div id="landscape-warn" class="hidden">
+    <div style="text-align:center;">
+      <i class="fa-solid fa-rotate" style="font-size:4rem; color:#00C853; margin-bottom:20px;"></i>
+      <h1 style="font-size:1.8rem; font-weight:900;">가로 모드 전용</h1>
+      <p style="color:#888;">태블릿 장치는 가로로 돌려서 사용해 주세요.</p>
+    </div>
+  </div>
+
+  <div id="global-loader">
+    <i class="fa-solid fa-spinner fa-spin" style="font-size:3rem; color:#00C853; margin-bottom:20px;"></i>
+    <h2 style="font-weight:900;">로딩중...</h2>
+  </div>
+
+  <div id="app" class="hidden"></div>
+  
+  <!-- 알림 및 커스텀 창 레이어 -->
+  <div id="toast-container"></div>
+  <div id="error-card-container"></div>
+  <div id="custom-dialog-container"></div>
+
+  <script type="module" src="/src/main.js?v=3"></script>
+</body>
+</html>

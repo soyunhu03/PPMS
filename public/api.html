@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>PPMS API</title>
+</head>
+<body><pre id="output"></pre></body>
+
+<script>
+    // Firebase Firestore REST API - 서버사이드 없이 직접 JSON 가져오기
+    const PROJECT_ID = '__FIREBASE_PROJECT_ID__';
+    const API_KEY = '__FIREBASE_API_KEY__';
+
+    function getToday() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseParams() {
+        const url = new URL(window.location.href);
+        const params = new URLSearchParams(url.search);
+
+        let uuid = params.get('uuid');
+        let ip = params.get('ip');
+
+        const param = params.get('') || params.get('param');
+        if (param && param.includes('\\')) {
+            [uuid, ip] = param.split('\\');
+        }
+
+        const rawQuery = url.search.slice(1);
+        if (rawQuery && rawQuery.includes('\\') && !rawQuery.includes('=')) {
+            [uuid, ip] = rawQuery.split('\\');
+        }
+
+        return { uuid, ip };
+    }
+
+    async function fetchFirestore(path) {
+        const response = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents${path}?key=${API_KEY}`);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.json();
+    }
+
+    async function callApi(uuid, ip) {
+        const today = getToday();
+        const baseMeta = { requestDate: today, total: 0, uuidLimit: { current: 0, max: 5 }, ipLimit: { current: 0, max: 10 } };
+
+        try {
+            if (!uuid || !ip) {
+                return { ERRORCODE: "ppmsX000", data: [], meta: baseMeta };
+            }
+            if (!/^[0-9a-fA-F]{32}$/.test(uuid)) {
+                return { ERRORCODE: "ppmsX000", data: [], meta: baseMeta };
+            }
+
+            // 사용자 확인
+            const userDoc = await fetchFirestore(`/users/${uuid}`);
+            if (!userDoc.fields) {
+                return { ERRORCODE: "ppmsX004", data: [], meta: baseMeta };
+            }
+            if (userDoc.fields.banned && userDoc.fields.banned.booleanValue) {
+                return { ERRORCODE: "ppmsX005", data: [], meta: baseMeta };
+            }
+
+            // IP 차단 확인
+            try {
+                const ipBanDoc = await fetchFirestore(`/security_blacklist/ip_${ip}`);
+                if (ipBanDoc.fields) {
+                    return { ERRORCODE: "ppmsX006", data: [], meta: baseMeta };
+                }
+            } catch (e) {
+                // 문서가 없으면 정상
+            }
+
+            // 사유지 데이터 가져오기
+            const propsDoc = await fetchFirestore('/properties');
+            if (!propsDoc.documents || propsDoc.documents.length === 0) {
+                return { ERRORCODE: "ppmsX007", data: [], meta: baseMeta };
+            }
+
+            const properties = propsDoc.documents.map(doc => {
+                const data = doc.fields || {};
+                return {
+                    id: doc.name.split('/').pop(),
+                    name: data.name?.stringValue || '',
+                    ownerName: data.ownerName?.stringValue || '',
+                    ownerUuid: data.ownerUuid?.stringValue || '',
+                    coords: data.coords?.mapValue?.fields || {},
+                    type: data.type?.stringValue || '',
+                    world: data.world?.stringValue || 'overworld',
+                    desc: data.desc?.stringValue || '',
+                    currency: data.currency?.stringValue || 'none',
+                    coOwners: data.coOwners?.arrayValue?.values?.map(v => v.stringValue) || [],
+                    imageUrl: data.imageUrl?.stringValue || '',
+                    isReported: data.isReported?.booleanValue || false,
+                    createdAt: data.createdAt?.timestampValue || null,
+                    expireAt: data.expireAt?.timestampValue || null
+                };
+            });
+
+            return {
+                ERRORCODE: "ppmsX200",
+                data: properties,
+                meta: {
+                    total: properties.length,
+                    requestDate: today,
+                    ipLimit: { current: 1, max: 10 },
+                    uuidLimit: { current: 1, max: 5 }
+                }
+            };
+
+        } catch (err) {
+            console.error('API Error:', err);
+            return { ERRORCODE: "ppmsX008", data: [], meta: baseMeta };
+        }
+    }
+
+    // 실행
+    async function main() {
+        const { uuid, ip } = parseParams();
+        const output = document.getElementById('output');
+
+        if (!uuid || !ip) {
+            output.textContent = JSON.stringify({ERRORCODE:"ppmsX000",data:[],meta:{requestDate:getToday(),total:0,uuidLimit:{current:0,max:5},ipLimit:{current:0,max:10}}}, null, 2);
+        } else {
+            try {
+                const result = await callApi(uuid, ip);
+                output.textContent = JSON.stringify(result, null, 2);
+            } catch (err) {
+                output.textContent = JSON.stringify({ERRORCODE:"ppmsX008",data:[],meta:{requestDate:getToday(),total:0,uuidLimit:{current:0,max:5},ipLimit:{current:0,max:10}}}, null, 2);
+            }
+        }
+    }
+
+    main();
+</script>
+</body>
+</html>

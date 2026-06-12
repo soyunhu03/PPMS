@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPMS API 테스트 (Firebase 클라이언트)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+        .test-box {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .input-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 14px;
+            font-family: monospace;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #4a9eff 0%, #357abd 100%);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(74,158,255,0.3);
+        }
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .result {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .result.error {
+            border-left: 4px solid #ff4444;
+        }
+        .result.success {
+            border-left: 4px solid #44ff44;
+        }
+        .error-code {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .error-code.success { background: #44ff44; color: #000; }
+        .error-code.error { background: #ff4444; color: #fff; }
+        .info-box {
+            background: rgba(74,158,255,0.1);
+            border-left: 4px solid #4a9eff;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .info-box h3 {
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        .info-box ul {
+            margin-left: 20px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        .code-block {
+            background: #0d1117;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 12px;
+            margin: 8px 0;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PPMS API 테스트 도구</h1>
+        
+        <div class="info-box">
+            <h3>API 정보 (클라이언트 사이드)</h3>
+            <ul>
+                <li><strong>방식:</strong> Firebase Firestore 직접 접근</li>
+                <li><strong>형식:</strong> <code>api?={minecraft_uuid}\{ip_address}</code></li>
+                <li><strong>제한:</strong> UUID당 5회/일 (Firestore 문서 기반)</li>
+                <li><strong>호스팅:</strong> Firebase Hosting (무료)</li>
+            </ul>
+        </div>
+
+        <div class="info-box">
+            <h3>오류 코드</h3>
+            <ul>
+                <li><code>ppmsX000</code> - API 형식 오류</li>
+                <li><code>ppmsX001</code> - 통신오류</li>
+                <li><code>ppmsX200</code> - 성공</li>
+                <li><code>ppmsX002</code> - 한도 초과</li>
+                <li><code>ppmsX003</code> - Firebase 한도초과</li>
+                <li><code>ppmsX004</code> - 가입되지 않은 사용자</li>
+                <li><code>ppmsX005</code> - 차단당한 사용자</li>
+                <li><code>ppmsX006</code> - 차단당한 IP</li>
+                <li><code>ppmsX007</code> - 사유지가 없음</li>
+                <li><code>ppmsX008</code> - 알 수 없는 오류</li>
+                <li><code>ppmsX-001</code> - Firebase 오류</li>
+            </ul>
+        </div>
+
+        <div class="test-box">
+            <div class="input-group">
+                <label for="uuid">Minecraft UUID (32자리 hex, 하이픈 제거)</label>
+                <input type="text" id="uuid" placeholder="예: 550e8400e29b41d4a716446655440000" maxlength="32">
+            </div>
+            <div class="input-group">
+                <label for="ip">IP 주소</label>
+                <input type="text" id="ip" placeholder="예: 192.168.1.1 또는 2001:db8::1">
+            </div>
+            <button onclick="testApi()" id="testBtn">API 테스트</button>
+            <div id="result"></div>
+        </div>
+
+        <div class="test-box">
+            <h3 style="margin-bottom: 16px;">쿼리 예시</h3>
+            <div class="code-block" id="curlExample">https://__FIREBASE_APP_URL__/api-test.html?uuid=UUID&ip=IP</div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            getDocs, 
+            collection, 
+            setDoc, 
+            serverTimestamp 
+        } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        // Firebase 설정 - 환경 변수에서 로드 (빌드 시 치환 필요)
+        const config = {
+            apiKey: "__FIREBASE_API_KEY__",
+            authDomain: "__FIREBASE_AUTH_DOMAIN__",
+            projectId: "__FIREBASE_PROJECT_ID__",
+            storageBucket: "__FIREBASE_STORAGE_BUCKET__",
+            messagingSenderId: "__FIREBASE_MESSAGING_SENDER_ID__",
+            appId: "__FIREBASE_APP_ID__"
+        };
+
+        const app = initializeApp(config);
+        const db = getFirestore(app);
+        
+        // 전역으로 노출
+        window.ppmsDb = db;
+        window.firebaseFns = { doc, getDoc, getDocs, collection, setDoc, serverTimestamp };
+        
+        // 오늘 날짜
+        function getToday() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        // 메인 API 함수
+        async function callApi(uuid, ip) {
+            const today = getToday();
+            
+            try {
+                // 1. 사용자 확인
+                const userSnap = await getDoc(doc(db, 'users', uuid));
+                if (!userSnap.exists()) return { ERRORCODE: "ppmsX004" };
+                if (userSnap.data().banned) return { ERRORCODE: "ppmsX005" };
+
+                // 2. IP 차단 확인
+                const ipBanSnap = await getDoc(doc(db, 'security_blacklist', `ip_${ip}`));
+                if (ipBanSnap.exists()) return { ERRORCODE: "ppmsX006" };
+
+                // 3. Rate Limit 확인 (UUID별 5회)
+                const uuidLimitSnap = await getDoc(doc(db, 'api_limits', `${uuid}_${today}`));
+                const uuidCount = uuidLimitSnap.exists() ? uuidLimitSnap.data().count : 0;
+                if (uuidCount >= 5) return { ERRORCODE: "ppmsX002" };
+
+                // 4. IP Rate Limit (10회)
+                const ipLimitSnap = await getDoc(doc(db, 'api_limits', `ip_${ip}_${today}`));
+                const ipCount = ipLimitSnap.exists() ? ipLimitSnap.data().count : 0;
+                if (ipCount >= 10) return { ERRORCODE: "ppmsX002" };
+
+                // 5. 사유지 조회
+                const propsSnap = await getDocs(collection(db, 'properties'));
+                if (propsSnap.empty) return { ERRORCODE: "ppmsX007" };
+
+                const properties = propsSnap.docs.map(d => {
+                    const data = d.data();
+                    return {
+                        id: d.id,
+                        name: data.name || '',
+                        ownerName: data.ownerName || '',
+                        ownerUuid: data.ownerUuid || '',
+                        coords: data.coords || {},
+                        type: data.type || '',
+                        world: data.world || 'overworld',
+                        desc: data.desc || '',
+                        currency: data.currency || 'none',
+                        coOwners: data.coOwners || [],
+                        imageUrl: data.imageUrl || '',
+                        isReported: data.isReported || false,
+                        createdAt: data.createdAt?.toDate?.()?.toISOString?.() || null,
+                        expireAt: data.expireAt?.toDate?.()?.toISOString?.() || null
+                    };
+                });
+
+                // 6. 카운트 증가
+                await setDoc(doc(db, 'api_limits', `${uuid}_${today}`), {
+                    count: uuidCount + 1, date: today, uuid, lastAccess: serverTimestamp()
+                }, { merge: true });
+                
+                await setDoc(doc(db, 'api_limits', `ip_${ip}_${today}`), {
+                    count: ipCount + 1, date: today, ip, lastAccess: serverTimestamp()
+                }, { merge: true });
+
+                return {
+                    ERRORCODE: "ppmsX200",
+                    data: properties,
+                    meta: {
+                        total: properties.length,
+                        requestDate: today,
+                        uuidLimit: { current: uuidCount + 1, max: 5 },
+                        ipLimit: { current: ipCount + 1, max: 10 }
+                    }
+                };
+
+            } catch (err) {
+                console.error(err);
+                if (err.code?.includes('firestore')) return { ERRORCODE: "ppmsX-001" };
+                return { ERRORCODE: "ppmsX008" };
+            }
+        }
+
+        // 전역 API 객체
+        window.ppmsApi = { callApi };
+    </script>
+
+    <script>
+        // URL에서 파라미터 파싱 함수
+        function parseUrlParams() {
+            const url = new URL(window.location.href);
+            const params = new URLSearchParams(url.search);
+            
+            // 1. 쿼리 파라미터 형식: ?uuid=xxx&ip=yyy
+            let uuid = params.get('uuid');
+            let ip = params.get('ip');
+            
+            // 2. 또는: ?param=uuid\ip 형식
+            const param = params.get('') || params.get('param');
+            if (param && param.includes('\\')) {
+                [uuid, ip] = param.split('\\');
+            }
+            
+            // 3. 또는: ?{uuid}\{ip} 형식 (키 없이 값만)
+            const rawQuery = url.search.slice(1); // ? 제거
+            if (rawQuery && rawQuery.includes('\\') && !rawQuery.includes('=')) {
+                [uuid, ip] = rawQuery.split('\\');
+            }
+            
+            return { uuid, ip };
+        }
+
+        function updateCurlExample() {
+            const uuid = document.getElementById('uuid').value || 'UUID';
+            const ip = document.getElementById('ip').value || 'IP';
+            document.getElementById('curlExample').textContent = 
+                `https://__FIREBASE_APP_URL__/api-test.html?${uuid}\\${ip}`;
+        }
+        
+        document.getElementById('uuid').addEventListener('input', updateCurlExample);
+        document.getElementById('ip').addEventListener('input', updateCurlExample);
+
+        // 페이지 로드 시 URL 파라미터 확인 및 자동 호출
+        window.addEventListener('load', async () => {
+            const { uuid, ip } = parseUrlParams();
+            
+            if (uuid && ip) {
+                // 입력란에 값 채우기
+                document.getElementById('uuid').value = uuid;
+                document.getElementById('ip').value = ip;
+                updateCurlExample();
+                
+                // Firebase 초기화 대기 후 API 호출
+                let attempts = 0;
+                const waitForFirebase = setInterval(() => {
+                    attempts++;
+                    if (window.ppmsApi) {
+                        clearInterval(waitForFirebase);
+                        testApi();
+                    } else if (attempts > 50) { // 5초 대기
+                        clearInterval(waitForFirebase);
+                        document.getElementById('result').innerHTML = 
+                            `<div class="result error"><div class="error-code error">ppmsX008</div>Firebase 초기화 실패</div>`;
+                    }
+                }, 100);
+            }
+        });
+
+        async function testApi() {
+            const uuid = document.getElementById('uuid').value.trim();
+            const ip = document.getElementById('ip').value.trim();
+            const btn = document.getElementById('testBtn');
+            const resultDiv = document.getElementById('result');
+
+            if (!uuid || !ip) {
+                resultDiv.innerHTML = `<div class="result error"><div class="error-code error">ppmsX000</div>UUID와 IP를 모두 입력하세요.</div>`;
+                return;
+            }
+
+            if (!/^[0-9a-fA-F]{32}$/.test(uuid)) {
+                resultDiv.innerHTML = `<div class="result error"><div class="error-code error">ppmsX000</div>잘못된 UUID 형식입니다.</div>`;
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '요청 중...';
+            resultDiv.innerHTML = '<div class="result">Firebase에 연결 중...</div>';
+
+            // API 호출
+            try {
+                if (!window.ppmsApi) {
+                    resultDiv.innerHTML = `<div class="result error"><div class="error-code error">ppmsX008</div>Firebase 초기화 대기 중...</div>`;
+                    btn.disabled = false;
+                    btn.textContent = 'API 테스트';
+                    return;
+                }
+
+                const data = await window.ppmsApi.callApi(uuid, ip);
+
+                const isSuccess = data.ERRORCODE === 'ppmsX200';
+                const statusClass = isSuccess ? 'success' : 'error';
+                
+                resultDiv.innerHTML = `
+                    <div class="result ${statusClass}">
+                        <div class="error-code ${statusClass}">${data.ERRORCODE}</div>
+                        <strong>상태:</strong> ${isSuccess ? '성공' : '오류'}
+                        
+${JSON.stringify(data, null, 2)}
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error"><div class="error-code error">ppmsX008</div>오류: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'API 테스트';
+            }
+        }
+    </script>
+</body>
+</html>

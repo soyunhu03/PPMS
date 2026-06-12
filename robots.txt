@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /
+
+# 모든 웹 크롤러의 접근을 금지합니다
+# All web crawling is prohibited

@@ -1,0 +1,193 @@
+// EzMod Admin Panel Compatible Firebase Security Rules v2
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      // Firebase Auth UID 또는 이메일 기반 UUID로 소유자 확인
+      return isAuthenticated() && 
+        (request.auth.uid == userId || 
+         (request.auth.token.email != null && 
+          request.auth.token.email.split('@')[0] == userId));
+    }
+
+    // Admin UUIDs list (하드코딩된 관리자 UUID 체크 - 이메일 기반 UUID 사용)
+    // 서버장: e1e85a99f9964d639230fbb1e9051c65
+    // 해드어드민: 41bfa0158b1a4f3a8015ef5cb76d70b0
+    function isHardcodedAdmin() {
+      return isAuthenticated() && 
+        (request.auth.uid in [
+          'e1e85a99f9964d639230fbb1e9051c65',
+          '41bfa0158b1a4f3a8015ef5cb76d70b0'
+        ] || 
+        (request.auth.token.email != null && 
+         request.auth.token.email.split('@')[0] in [
+           'e1e85a99f9964d639230fbb1e9051c65',
+           '41bfa0158b1a4f3a8015ef5cb76d70b0'
+         ]));
+    }
+
+    // Custom Claims admin check (Firebase Auth 토큰에 admin 클레임)
+    function isTokenAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
+    }
+
+    // Firestore user document의 role 필드로 admin 체크
+    function isFirestoreAdmin() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'superadmin'];
+    }
+
+    // Admin check (네 가지 방식 모두 지원)
+    function isAdmin() {
+      return isTokenAdmin() || isHardcodedAdmin() || isFirestoreAdmin();
+    }
+
+    // 이메일 기반 UUID 가져오기 (앱에서 사용하는 방식)
+    function getEmailUuid() {
+      return request.auth.token.email != null ? 
+        request.auth.token.email.split('@')[0] : request.auth.uid;
+    }
+
+    function getTodayString() {
+      return string(request.time.year) + "-" + 
+        string((request.time.month_value + 100)[1:3]) + "-" + 
+        string((request.time.day + 100)[1:3]);
+    }
+
+    // ============================================
+    // Users - EzMod에서 차단/해제/삭제 필요
+    // ============================================
+    match /users/{userId} {
+      // API용 읽기 허용 (차단 여부 확인) - Public API
+      allow read: if true;
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      // 관리자: 모든 수정 가능 (차단/해제/삭제)
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin(); // 관리자만 삭제
+    }
+
+    // ============================================
+    // Properties - EzMod에서 삭제 필요
+    // ============================================
+    match /properties/{propertyId} {
+      // API용 읽기 허용 - Public API
+      allow read: if true;
+      allow create: if isAuthenticated();
+      // 업데이트: 관리자 또는 소유자 (owner 또는 ownerUuid 중 하나만 일치해도 됨)
+      allow update: if isAuthenticated() &&
+        (isAdmin() || 
+         (resource.data.ownerUuid != null && request.auth.uid == resource.data.ownerUuid) ||
+         (resource.data.ownerUuid != null && getEmailUuid() == resource.data.ownerUuid) ||
+         (resource.data.owner != null && request.auth.uid == resource.data.owner) ||
+         (resource.data.owner != null && getEmailUuid() == resource.data.owner));
+      // 삭제: 관리자 또는 소유자
+      allow delete: if isAuthenticated() &&
+        (isAdmin() || 
+         (resource.data.ownerUuid != null && request.auth.uid == resource.data.ownerUuid) ||
+         (resource.data.ownerUuid != null && getEmailUuid() == resource.data.ownerUuid) ||
+         (resource.data.owner != null && request.auth.uid == resource.data.owner) ||
+         (resource.data.owner != null && getEmailUuid() == resource.data.owner));
+    }
+
+    // ============================================
+    // Announcements - EzMod에서 공지 등록/관리
+    // ============================================
+    match /announcements/{announcementId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // ============================================
+    // System/Terms - EzMod에서 약관 수정
+    // ============================================
+    match /system/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // ============================================
+    // System Logs - EzMod에서 로그 기록
+    // ============================================
+    match /system_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false; // 로그는 수정/삭제 불가
+    }
+
+    // ============================================
+    // Security Blacklist (IP 차단) - EzMod IP 차단
+    // ============================================
+    match /security_blacklist/{blacklistId} {
+      // API용 읽기 허용 (IP 차단 확인)
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ============================================
+    // Reports - EzMod에서 신고 초기화
+    // ============================================
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // ============================================
+    // Notifications - 공지 알림 발송
+    // ============================================
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() &&
+        (isAdmin() ||
+         request.auth.uid == resource.data.userId ||
+         request.auth.uid == resource.data.targetUuid ||
+         request.auth.uid == resource.data.senderUuid);
+      allow create: if isAuthenticated() || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // ============================================
+    // Settings - 시스템 설정 (약관 등)
+    // ============================================
+    match /settings/{settingId} {
+      allow read: if true; // 누구나 약관 등 읽기 가능
+      allow write: if isAdmin();
+    }
+
+    // ============================================
+    // _system - 시스템 설정 (legacy compatibility)
+    // ============================================
+    match /_system/{docId} {
+      allow read: if true; // 시스템 설정은 누구나 읽기 가능
+      allow write: if isAdmin();
+    }
+
+    // ============================================
+    // API Rate Limits - 클라이언트 API rate limiting용
+    // ============================================
+    match /api_limits/{docId} {
+      // Public API용 읽기/쓰기 허용 (Rate limiting)
+      // docId 형식: {uuid}_{date} 또는 ip_{sanitized-ip}_{date} (IP의 점은 대시로 변환)
+      allow read, write: if 
+        docId.matches('[0-9a-fA-F]{32}_[0-9]{4}-[0-9]{2}-[0-9]{2}') || 
+        docId.matches('ip_[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}_[0-9]{4}-[0-9]{2}-[0-9]{2}');
+    }
+    
+    // ============================================
+    // Legacy API Rate Limits (Functions용 - 비활성화)
+    // ============================================
+    match /api_rate_limits/{docId} {
+      allow read, write: if false;
+    }
+
+    // ============================================
+    // Default deny
+    // ============================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
